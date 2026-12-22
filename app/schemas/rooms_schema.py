@@ -1,0 +1,188 @@
+"""Room module."""
+
+from typing import Annotated
+
+from pydantic import (
+    BaseModel,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
+
+from app.core.commons import (
+    MAX_NAME_LENGTH,
+    MAX_PRICE,
+    MIN_NAME_LENGTH,
+    MIN_PRICE,
+    RoomType,
+)
+
+RoomId = Annotated[
+    int,
+    Field(
+        default=None,
+        title="ID",
+        description="Unique identifier for the room",
+    ),
+]
+
+RoomName = Annotated[
+    str,
+    Field(
+        ...,
+        min_length=MIN_NAME_LENGTH,
+        max_length=MAX_NAME_LENGTH,
+        title="Name",
+        description="Name of the room",
+    ),
+]
+
+Bedrooms = Annotated[
+    float,
+    Field(
+        ...,
+        ge=0,
+        multiple_of=0.5,
+        title="Bedrooms",
+        description="Number of bedrooms",
+    ),
+]
+
+Bathrooms = Annotated[
+    float,
+    Field(
+        ...,
+        ge=0,
+        multiple_of=0.5,
+        title="Bathrooms",
+        description="Number of bathrooms",
+    ),
+]
+
+Roomtype = Annotated[
+    RoomType,
+    Field(
+        ...,
+        title="Room type",
+        description="Type of the room",
+    ),
+]
+
+RoomPrice = Annotated[
+    int,
+    Field(
+        ...,
+        ge=MIN_PRICE,
+        le=MAX_PRICE,
+        title="Price per night",
+        description="Price per night for the room",
+    ),
+]
+
+
+class RoomBase(BaseModel):
+    """Base model for rooms."""
+
+    name: RoomName
+    bedrooms: Bedrooms
+    bathrooms: Bathrooms
+    room_type: Roomtype
+    price_per_night: RoomPrice
+
+
+class RoomCreate(RoomBase):
+    """Room creation model."""
+
+
+class RoomRead(RoomBase):
+    """Room public model."""
+
+    id: RoomId
+
+
+class RoomUpdate(BaseModel):
+    """Room update model."""
+
+    name: RoomName | None = None
+    bedrooms: Bedrooms | None = None
+    bathrooms: Bathrooms | None = None
+    room_type: Roomtype | None = None
+    price_per_night: RoomPrice | None = None
+
+    @field_validator(
+        "name",
+        "bedrooms",
+        "bathrooms",
+        "room_type",
+        "price_per_night",
+        mode="before",
+    )
+    @classmethod
+    def reject_explicit_null(cls, value):
+        if value is None:
+            raise ValueError(
+                "omit the field to leave it unchanged; null is not allowed"
+            )
+        return value
+
+
+class RoomQuery(BaseModel):
+    """Query parameters for filtering rooms by name, type and price."""
+
+    limit: int = Field(
+        default=10,
+        ge=1,
+        le=100,
+        title="Limit",
+        description="Maximum number of rooms to return",
+    )
+    page: int = Field(
+        default=1,
+        ge=1,
+        title="Page",
+        description="Page number for pagination",
+    )
+    search: Annotated[str | None, StringConstraints(to_lower=True)] = Field(
+        default=None,
+        min_length=MIN_NAME_LENGTH,
+        max_length=MAX_NAME_LENGTH,
+        title="Search",
+        examples=["Lakefront Apartment", "Cozy Brick Studio"],
+        description="Filter rooms by name",
+    )
+    room_type: RoomType | None = Field(
+        default=None,
+        title="Room type",
+        examples=["apartment", "condo", "house", "studio", "villa"],
+        description="Filter rooms by type",
+    )
+    min_price: int | None = Field(
+        default=None,
+        ge=MIN_PRICE,
+        le=MAX_PRICE,
+        title="Minimum price",
+        examples=[MIN_PRICE, MAX_PRICE],
+        description="Filter rooms by minimum price",
+    )
+    max_price: int | None = Field(
+        default=None,
+        ge=MIN_PRICE,
+        le=MAX_PRICE,
+        title="Maximum price",
+        examples=[MIN_PRICE, MAX_PRICE],
+        description="Filter rooms by maximum price",
+    )
+
+    @field_validator("room_type", mode="before")
+    @classmethod
+    def normalize_room_type(cls, value):
+        return value.lower() if isinstance(value, str) else value
+
+    @model_validator(mode="after")
+    def check_price_range(self):
+        min_price = self.min_price
+        max_price = self.max_price
+        if min_price is not None and max_price is not None and min_price > max_price:
+            raise ValueError("min_price cannot be greater than max_price")
+        return self
