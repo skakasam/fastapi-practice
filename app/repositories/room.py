@@ -1,4 +1,4 @@
-"""Rooms DB repository"""
+"""Room database repository."""
 
 import sqlite3
 
@@ -7,11 +7,11 @@ from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.exceptions import RoomNameConflictError
-from app.models.rooms_model import Room
-from app.schemas.rooms_schema import RoomQuery
+from app.models.room import Room
+from app.schemas.room import RoomQuery
 
 
-class RoomsRepo:
+class RoomsRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 

@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Path, Query, status
 
 from app.dependencies import RoomsServiceDep
 from app.exceptions import RoomNameConflictError, RoomNotFoundError
-from app.schemas.rooms_schema import RoomCreate, RoomQuery, RoomRead, RoomUpdate
+from app.schemas.room import RoomCreate, RoomQuery, RoomRead, RoomUpdate
 
 router = APIRouter()
 

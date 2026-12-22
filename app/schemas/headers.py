@@ -1,9 +1,9 @@
-"""Headers Module"""
+"""Request header schemas."""
 
 from pydantic import BaseModel
 
 
-class ReqHeaders(BaseModel):
+class RequestHeaders(BaseModel):
     accept_encoding: str | None = None
     accept: str | None = None
     connection: str | None = None

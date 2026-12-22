@@ -1,5 +1,6 @@
 """Database module."""
 
+import logging
 from pathlib import Path
 from threading import Lock
 
@@ -7,7 +8,10 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.models import rooms_model  # noqa: F401
+from app.models import room  # noqa: F401
+from app.settings import get_settings
+
+logger = logging.getLogger(__name__)
 
 DB_DIR = Path(__file__).resolve().parents[1] / "db"
 DB_URL = f"sqlite+aiosqlite:///{DB_DIR / 'app.db'}"
@@ -22,7 +26,18 @@ def get_engine() -> AsyncEngine:
     global _engine
     with _engine_lock:
         if _engine is None:
-            _engine = create_async_engine(url=DB_URL, echo=True)
+            settings = get_settings()
+            database_url = settings.secrets.database_url
+            if database_url is not None:
+                logger.info("Using database URL from env settings.")
+            else:
+                logger.info("Using database URL from default settings.")
+            _engine = create_async_engine(
+                url=database_url.get_secret_value()
+                if database_url is not None
+                else DB_URL,
+                echo=settings.config.database_echo,
+            )
         return _engine
 
 

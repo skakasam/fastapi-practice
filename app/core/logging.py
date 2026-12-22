@@ -3,7 +3,7 @@
 import logging.config
 
 
-def configure_logging() -> None:
+def configure_logging(level: str = "INFO") -> None:
     logging.config.dictConfig(
         {
             "version": 1,
@@ -23,7 +23,7 @@ def configure_logging() -> None:
             "loggers": {
                 "app": {
                     "handlers": ["console"],
-                    "level": "INFO",
+                    "level": level,
                     "propagate": False,
                 },
             },

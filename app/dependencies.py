@@ -7,24 +7,24 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.utilities import get_elapsed_time
 from app.database import get_session
-from app.repos.rooms_repo import RoomsRepo
-from app.services.rooms_service import RoomsService
+from app.repositories.room import RoomsRepository
+from app.services.room import RoomsService
+
+ExecTimeLoggerDep = Depends(get_elapsed_time, scope="request")
+
 
 DBSessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 
-def get_rooms_repo(session: DBSessionDep) -> RoomsRepo:
-    return RoomsRepo(session)
+def get_rooms_repository(session: DBSessionDep) -> RoomsRepository:
+    return RoomsRepository(session)
 
 
-RoomsRepoDep = Annotated[RoomsRepo, Depends(get_rooms_repo)]
+RoomsRepositoryDep = Annotated[RoomsRepository, Depends(get_rooms_repository)]
 
 
-def get_rooms_service(repo: RoomsRepoDep) -> RoomsService:
-    return RoomsService(repo)
+def get_rooms_service(repository: RoomsRepositoryDep) -> RoomsService:
+    return RoomsService(repository)
 
 
 RoomsServiceDep = Annotated[RoomsService, Depends(get_rooms_service)]
-
-
-ExecTimeLoggerDep = Depends(get_elapsed_time, scope="request")

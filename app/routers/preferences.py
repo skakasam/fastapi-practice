@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Response, status
 
 from app.core.utilities import curr_dttm
-from app.schemas.cookies_schema import AppCookies
+from app.schemas.cookies import AppCookies
 
 router = APIRouter()
 

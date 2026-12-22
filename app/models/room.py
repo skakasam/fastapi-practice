@@ -1,17 +1,18 @@
-"""Room module."""
+"""Room database model."""
 
 from typing import Annotated
 
 from sqlalchemy import CheckConstraint
 from sqlmodel import Field, SQLModel
 
-from app.core.commons import (
-    MAX_NAME_LENGTH,
-    MAX_PRICE,
-    MIN_NAME_LENGTH,
-    MIN_PRICE,
-    RoomType,
-)
+from app.domain.room import RoomType
+from app.settings import get_settings
+
+settings = get_settings()
+MIN_NAME_LENGTH = settings.config.min_name_length
+MAX_NAME_LENGTH = settings.config.max_name_length
+MIN_PRICE = settings.config.min_price
+MAX_PRICE = settings.config.max_price
 
 RoomId = Annotated[
     int | None,
@@ -81,7 +82,7 @@ Bathrooms = Annotated[
     ),
 ]
 
-Roomtype = Annotated[
+RoomTypeValue = Annotated[
     RoomType,
     Field(
         ...,
@@ -129,5 +130,5 @@ class Room(SQLModel, table=True):
     name: RoomName
     bedrooms: Bedrooms
     bathrooms: Bathrooms
-    room_type: Roomtype
+    room_type: RoomTypeValue
     price_per_night: RoomPrice

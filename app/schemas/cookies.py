@@ -1,4 +1,4 @@
-"""Cookies Module"""
+"""Cookie schemas."""
 
 from typing import Literal
 

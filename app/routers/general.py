@@ -5,8 +5,8 @@ from typing import Annotated
 from fastapi import APIRouter, Cookie, Header, Request, Response, status
 
 from app.core.utilities import curr_dttm
-from app.schemas.cookies_schema import AppCookies
-from app.schemas.headers_schema import ReqHeaders
+from app.schemas.cookies import AppCookies
+from app.schemas.headers import RequestHeaders
 
 router = APIRouter()
 
@@ -19,7 +19,7 @@ router = APIRouter()
 )
 def index(
     app_cookies: Annotated[AppCookies, Cookie()],
-    req_headers: Annotated[ReqHeaders, Header()],
+    req_headers: Annotated[RequestHeaders, Header()],
 ) -> dict[str, str]:
     """Returns a simple message with app information"""
     message = (
