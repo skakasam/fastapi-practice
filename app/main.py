@@ -21,7 +21,7 @@ openapi_tags = [
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup tasks before the FastAPI app starts
-    # init_db()
+    # await init_db()
     configure_logging()
 
     # Yield control to the FastAPI app

@@ -20,11 +20,12 @@ RoomId = Annotated[int, Path(ge=1, description="The ID of the room")]
     summary="Get all rooms matching the search criteria",
     response_description="Returns a list of all rooms filtered by the specified search criteria",
 )
-def get_rooms(
+async def get_rooms(
     params: Annotated[RoomQuery, Query()], service: RoomsServiceDep
 ) -> list[RoomRead]:
     """Returns a list of all rooms"""
-    return service.list_rooms(params)
+    rooms = await service.list_rooms(params)
+    return rooms
 
 
 @router.post(
@@ -39,11 +40,12 @@ def get_rooms(
         }
     },
 )
-def create_room(room_input: RoomCreate, service: RoomsServiceDep) -> RoomRead:
+async def create_room(room_input: RoomCreate, service: RoomsServiceDep) -> RoomRead:
     """Creates a new room"""
 
     try:
-        return service.create_room(room_input)
+        created_room = await service.create_room(room_input)
+        return created_room
     except RoomNameConflictError as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=str(exc)
@@ -62,11 +64,11 @@ def create_room(room_input: RoomCreate, service: RoomsServiceDep) -> RoomRead:
         }
     },
 )
-def get_room(id: RoomId, service: RoomsServiceDep) -> RoomRead:
+async def get_room(id: RoomId, service: RoomsServiceDep) -> RoomRead:
     """Returns information about the room"""
 
     try:
-        room = service.get_room(id)
+        room = await service.get_room(id)
         return room
     except RoomNotFoundError as exc:
         raise HTTPException(
@@ -89,13 +91,13 @@ def get_room(id: RoomId, service: RoomsServiceDep) -> RoomRead:
         },
     },
 )
-def update_room(
+async def update_room(
     id: RoomId, room_update: RoomUpdate, service: RoomsServiceDep
 ) -> RoomRead:
     """Updates information about the room"""
     try:
-        room = service.update_room(id, room_update)
-        return room
+        updated_room = await service.update_room(id, room_update)
+        return updated_room
     except RoomNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
@@ -117,11 +119,11 @@ def update_room(
         }
     },
 )
-def delete_room(id: RoomId, service: RoomsServiceDep) -> dict[str, str]:
+async def delete_room(id: RoomId, service: RoomsServiceDep) -> dict[str, str]:
     """Deletes the specified room"""
 
     try:
-        service.delete_room(id)
+        await service.delete_room(id)
         return {"detail": f"Room {id} deleted successfully"}
     except RoomNotFoundError as exc:
         raise HTTPException(

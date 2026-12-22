@@ -3,43 +3,35 @@
 from pathlib import Path
 from threading import Lock
 
-from sqlalchemy.engine import Engine
-from sqlmodel import Session, SQLModel, create_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from sqlmodel import SQLModel
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.models import rooms_model  # noqa: F401
 
 DB_DIR = Path(__file__).resolve().parents[1] / "db"
-
-if not DB_DIR.exists():
-    DB_DIR.mkdir(parents=True)
-
-DB_URL: str = f"sqlite:///{DB_DIR / 'app.db'}"
+DB_URL = f"sqlite+aiosqlite:///{DB_DIR / 'app.db'}"
+INIT_SQL = DB_DIR / "init.sql"
 
 
-_engine: Engine | None = None
+_engine: AsyncEngine | None = None
 _engine_lock = Lock()
 
 
-def get_engine() -> Engine:
+def get_engine() -> AsyncEngine:
     global _engine
     with _engine_lock:
         if _engine is None:
-            _engine = create_engine(
-                DB_URL,
-                echo=True,
-                connect_args={"check_same_thread": False},
-            )
+            _engine = create_async_engine(url=DB_URL, echo=True)
         return _engine
 
 
-def get_session():
-    with Session(bind=get_engine()) as session:
+async def get_session():
+    async with AsyncSession(bind=get_engine()) as session:
         yield session
 
 
-def init_db():
-    SQLModel.metadata.create_all(bind=get_engine())
-
-    init_sql_path = DB_DIR / "init.sql"
-    with get_engine().begin() as connection:
-        connection.exec_driver_sql(init_sql_path.read_text(encoding="utf-8"))
+async def init_db():
+    async with get_engine().begin() as connection:
+        await connection.run_sync(SQLModel.metadata.create_all)
+        await connection.exec_driver_sql(INIT_SQL.read_text(encoding="utf-8"))
