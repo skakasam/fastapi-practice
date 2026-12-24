@@ -7,6 +7,7 @@ from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.exceptions import RoomNameConflictError
+from app.models.booking import Booking
 from app.models.room import Room
 from app.schemas.room import RoomQuery
 
@@ -38,16 +39,20 @@ class RoomsRepository:
         return list(rooms.all())
 
     async def get_room(self, room_id: int) -> Room | None:
-        result = await self.session.exec(select(Room).where(Room.id == room_id))
+        statement = select(Room).where(Room.id == room_id)
+        result = await self.session.exec(statement)
         return result.first()
+
+    async def has_bookings(self, room_id: int) -> bool:
+        statement = select(Booking.id).where(Booking.room_id == room_id).limit(1)
+        result = await self.session.exec(statement)
+        return result.first() is not None
 
     async def create_or_update_room(self, room: Room) -> Room:
         self.session.add(room)
-
         try:
-            await self.session.commit()
+            await self.session.flush()
         except IntegrityError as exc:
-            await self.session.rollback()
             if (
                 isinstance(exc.orig, sqlite3.IntegrityError)
                 and exc.orig.sqlite_errorcode == sqlite3.SQLITE_CONSTRAINT_UNIQUE
@@ -57,10 +62,9 @@ class RoomsRepository:
                     "A room with this name already exists"
                 ) from exc
             raise
-
         await self.session.refresh(room)
         return room
 
     async def delete_room(self, room: Room) -> None:
         await self.session.delete(room)
-        await self.session.commit()
+        await self.session.flush()

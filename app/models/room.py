@@ -1,12 +1,15 @@
-"""Room database model."""
+"""Room table model."""
 
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 from sqlalchemy import CheckConstraint
-from sqlmodel import Field, SQLModel
+from sqlmodel import Field, Relationship, SQLModel
 
 from app.domain.room import RoomType
 from app.settings import get_settings
+
+if TYPE_CHECKING:
+    from app.models.booking import Booking
 
 settings = get_settings()
 MIN_NAME_LENGTH = settings.config.min_name_length
@@ -90,9 +93,7 @@ RoomTypeValue = Annotated[
         index=True,
         sa_column_args=(
             CheckConstraint(
-                "room_type IN ("
-                + ", ".join(f"'{member.name}'" for member in RoomType)
-                + ")",
+                "room_type IN (" + ", ".join(f"'{member.name}'" for member in RoomType) + ")",
                 name="ck_rooms_room_type",
             ),
         ),
@@ -124,7 +125,7 @@ RoomPrice = Annotated[
 class Room(SQLModel, table=True):
     """Room model."""
 
-    __tablename__: str = "rooms"
+    __tablename__ = "rooms"  # pyright: ignore[reportAssignmentType]
 
     id: RoomId
     name: RoomName
@@ -132,3 +133,4 @@ class Room(SQLModel, table=True):
     bathrooms: Bathrooms
     room_type: RoomTypeValue
     price_per_night: RoomPrice
+    bookings: list["Booking"] = Relationship(back_populates="room")

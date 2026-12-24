@@ -22,7 +22,7 @@ MAX_PRICE = settings.config.max_price
 RoomId = Annotated[
     int,
     Field(
-        default=None,
+        ...,
         title="ID",
         description="Unique identifier for the room",
     ),
@@ -83,7 +83,7 @@ RoomPrice = Annotated[
 
 
 class RoomBase(BaseModel):
-    """Base model for rooms."""
+    """Base schema for rooms."""
 
     name: RoomName
     bedrooms: Bedrooms
@@ -93,17 +93,17 @@ class RoomBase(BaseModel):
 
 
 class RoomCreate(RoomBase):
-    """Room creation model."""
+    """Room creation schema."""
 
 
 class RoomRead(RoomBase):
-    """Room public model."""
+    """Room public schema."""
 
     id: RoomId
 
 
 class RoomUpdate(BaseModel):
-    """Room update model."""
+    """Room update schema."""
 
     name: RoomName | None = None
     bedrooms: Bedrooms | None = None
@@ -122,10 +122,22 @@ class RoomUpdate(BaseModel):
     @classmethod
     def reject_explicit_null(cls, value):
         if value is None:
-            raise ValueError(
-                "omit the field to leave it unchanged; null is not allowed"
-            )
+            raise ValueError("omit the field to leave it unchanged; null is not allowed")
         return value
+
+
+SearchQuery = Annotated[
+    str,
+    StringConstraints(
+        to_lower=True,
+        min_length=MIN_NAME_LENGTH,
+        max_length=MAX_NAME_LENGTH,
+    ),
+]
+
+MinPriceQuery = Annotated[int, Field(ge=MIN_PRICE, le=MAX_PRICE)]
+
+MaxPriceQuery = Annotated[int, Field(ge=MIN_PRICE, le=MAX_PRICE)]
 
 
 class RoomQuery(BaseModel):
@@ -144,10 +156,8 @@ class RoomQuery(BaseModel):
         title="Page",
         description="Page number for pagination",
     )
-    search: Annotated[str | None, StringConstraints(to_lower=True)] = Field(
+    search: SearchQuery | None = Field(
         default=None,
-        min_length=MIN_NAME_LENGTH,
-        max_length=MAX_NAME_LENGTH,
         title="Search",
         examples=["Lakefront Apartment", "Cozy Brick Studio"],
         description="Filter rooms by name",
@@ -158,18 +168,14 @@ class RoomQuery(BaseModel):
         examples=["apartment", "condo", "house", "studio", "villa"],
         description="Filter rooms by type",
     )
-    min_price: int | None = Field(
+    min_price: MinPriceQuery | None = Field(
         default=None,
-        ge=MIN_PRICE,
-        le=MAX_PRICE,
         title="Minimum price",
         examples=[MIN_PRICE, MAX_PRICE],
         description="Filter rooms by minimum price",
     )
-    max_price: int | None = Field(
+    max_price: MaxPriceQuery | None = Field(
         default=None,
-        ge=MIN_PRICE,
-        le=MAX_PRICE,
         title="Maximum price",
         examples=[MIN_PRICE, MAX_PRICE],
         description="Filter rooms by maximum price",

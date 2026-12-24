@@ -1,4 +1,5 @@
 app_title: Rent-A-Room
+timezone: America/Toronto
 database_echo: false
 log_level: WARNING
 maintenance_mode: false

@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Response, status
 
-from app.core.utilities import curr_dttm
+from app.core.utilities import curr_dttm_str
 from app.schemas.cookies import AppCookies
 
 router = APIRouter()
@@ -21,7 +21,7 @@ def set_preferences(response: Response) -> dict[str, str]:
 
     return {
         "message": "Preferences set",
-        "timestamp": curr_dttm(),
+        "timestamp": curr_dttm_str(),
     }
 
 
@@ -37,5 +37,5 @@ def delete_preferences(response: Response) -> dict[str, str]:
 
     return {
         "message": "Preferences deleted",
-        "timestamp": curr_dttm(),
+        "timestamp": curr_dttm_str(),
     }

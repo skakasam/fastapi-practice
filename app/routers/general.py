@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Cookie, Header, Request, Response, status
 
-from app.core.utilities import curr_dttm
+from app.core.utilities import curr_dttm_str
 from app.schemas.cookies import AppCookies
 from app.schemas.headers import RequestHeaders
 
@@ -30,7 +30,7 @@ def index(
 
     return {
         "message": message,
-        "timestamp": curr_dttm(),
+        "timestamp": curr_dttm_str(),
         "user_agent": req_headers.user_agent or "",
     }
 
@@ -48,7 +48,7 @@ def ping(request: Request, response: Response) -> dict[str, str | list[str]]:
     resp_headers = response.headers
     return {
         "message": "App is running",
-        "timestamp": curr_dttm(),
+        "timestamp": curr_dttm_str(),
         "app_cookies": [f"{key}={value}" for key, value in app_cookies.items()],
         "request_headers": [f"{key}={value}" for key, value in req_headers.items()],
         "response_headers": [f"{key}={value}" for key, value in resp_headers.items()],

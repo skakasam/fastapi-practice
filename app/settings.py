@@ -17,6 +17,7 @@ class AppConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     app_title: str
+    timezone: str
     database_echo: bool
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
     maintenance_mode: bool
@@ -27,9 +28,7 @@ class AppConfig(BaseModel):
 
 
 class AppSecrets(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_prefix="APP_", env_file_encoding="utf-8", extra="ignore"
-    )
+    model_config = SettingsConfigDict(env_prefix="APP_", env_file_encoding="utf-8", extra="ignore")
 
     database_url: SecretStr | None = None
 
@@ -51,6 +50,6 @@ def get_settings() -> Settings:
         config = AppConfig.model_validate(yaml.safe_load(config_file))
 
     secrets = AppSecrets(
-        _env_file=PROJECT_ROOT / ".env" if environment == "local" else None
+        _env_file=PROJECT_ROOT / ".env" if environment == "local" else None  # type: ignore
     )
     return Settings(environment=environment, config=config, secrets=secrets)
