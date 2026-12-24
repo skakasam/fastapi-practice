@@ -1,6 +1,10 @@
 """Application exceptions."""
 
 
+class DatabaseBusyError(Exception):
+    """The database is temporarily unable to accept a write."""
+
+
 class RoomNotFoundError(Exception):
     """The requested room does not exist."""
 
@@ -13,8 +17,16 @@ class RoomHasBookingsError(Exception):
     """The room cannot be deleted while bookings reference it."""
 
 
-class DatabaseBusyError(Exception):
-    """The database is temporarily unable to accept a write."""
+class UserNotFoundError(Exception):
+    """The requested user does not exist."""
+
+
+class UserEmailConflictError(Exception):
+    """A user with the requested email already exists."""
+
+
+class UserHasBookingsError(Exception):
+    """The user cannot be deleted while bookings reference it."""
 
 
 class BookingNotFoundError(Exception):

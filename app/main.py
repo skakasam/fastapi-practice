@@ -7,17 +7,19 @@ from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
 from app.core.logging import configure_logging
-from app.database import init_db  # , seed_db
+from app.database import init_db, seed_db
 from app.dependencies import ExecTimeLoggerDep
 from app.exceptions import DatabaseBusyError
 from app.routers.bookings import router as bookings_router
 from app.routers.general import router as general_router
 from app.routers.preferences import router as preferences_router
 from app.routers.rooms import router as rooms_router
+from app.routers.users import router as users_router
 from app.settings import get_settings
 
 openapi_tags = [
     {"name": "General", "description": "Endpoints for **_app_** information"},
+    {"name": "Users", "description": "Endpoints for **_user_** management"},
     {"name": "Rooms", "description": "Endpoints for **_room_** management"},
     {"name": "Bookings", "description": "Endpoints for **_booking_** management"},
     {"name": "Preferences", "description": "Endpoints for **_cookie_** management"},
@@ -28,7 +30,7 @@ openapi_tags = [
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     # Startup tasks before the FastAPI app starts
     await init_db()
-    # await seed_db()
+    await seed_db()
     configure_logging(get_settings().config.log_level)
 
     # Yield control to the FastAPI app
@@ -57,6 +59,7 @@ async def handle_database_busy(request: Request, exc: DatabaseBusyError) -> JSON
 
 
 app.include_router(general_router, prefix="", tags=["General"])
+app.include_router(users_router, prefix="/users", tags=["Users"])
 app.include_router(rooms_router, prefix="/rooms", tags=["Rooms"])
 app.include_router(bookings_router, prefix="/bookings", tags=["Bookings"])
 app.include_router(preferences_router, prefix="/preferences", tags=["Preferences"])

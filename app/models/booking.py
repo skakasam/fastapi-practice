@@ -10,11 +10,12 @@ from app.settings import get_settings
 
 if TYPE_CHECKING:
     from app.models.room import Room
+    from app.models.user import User
 
 settings = get_settings()
 MIN_NAME_LENGTH = settings.config.min_name_length
 MAX_NAME_LENGTH = settings.config.max_name_length
-DATETIME_PATTERN = (
+DATETIME_GLOB = (
     "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] "
     "[0-9][0-9]:[0-9][0-9]:[0-9][0-9]."
     "[0-9][0-9][0-9][0-9][0-9][0-9]"
@@ -40,6 +41,19 @@ RoomId = Annotated[
         ondelete="RESTRICT",
         title="Room ID",
         description="Unique identifier for the room",
+    ),
+]
+
+UserId = Annotated[
+    int,
+    Field(
+        ...,
+        nullable=False,
+        index=True,
+        foreign_key="users.id",
+        ondelete="RESTRICT",
+        title="User ID",
+        description="Unique identifier for the user",
     ),
 ]
 
@@ -69,10 +83,10 @@ CheckinDttm = Annotated[
         nullable=False,
         title="Check-in DateTime",
         description="Check-in date and time for the booking",
-        regex=DATETIME_PATTERN,
+        regex=DATETIME_GLOB,
         sa_column_args=(
             CheckConstraint(
-                f"typeof(checkin_dttm) = 'text' AND checkin_dttm GLOB '{DATETIME_PATTERN}'",
+                f"typeof(checkin_dttm) = 'text' AND checkin_dttm GLOB '{DATETIME_GLOB}'",
                 name="ck_checkin_dttm_valid",
             ),
         ),
@@ -89,7 +103,7 @@ CheckoutDttm = Annotated[
         sa_column_args=(
             CheckConstraint(
                 f"typeof(checkout_dttm) = 'text' "
-                f"AND checkout_dttm GLOB '{DATETIME_PATTERN}' "
+                f"AND checkout_dttm GLOB '{DATETIME_GLOB}' "
                 f"AND checkout_dttm > checkin_dttm",
                 name="ck_checkout_dttm_valid",
             ),
@@ -105,7 +119,8 @@ class Booking(SQLModel, table=True):
 
     id: BookingId
     room_id: RoomId
-    guest_name: GuestName
+    user_id: UserId
     checkin_dttm: CheckinDttm
     checkout_dttm: CheckoutDttm
     room: "Room" = Relationship(back_populates="bookings")
+    user: "User" = Relationship(back_populates="bookings")

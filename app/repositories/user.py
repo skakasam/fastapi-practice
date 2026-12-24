@@ -1,0 +1,66 @@
+"""User database repository."""
+
+import sqlite3
+
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import col, select
+from sqlmodel.ext.asyncio.session import AsyncSession
+
+from app.exceptions import UserEmailConflictError
+from app.models.booking import Booking
+from app.models.user import User
+from app.schemas.user import UserQuery
+
+
+class UsersRepository:
+    def __init__(self, session: AsyncSession):
+        self.session = session
+
+    async def list_users(self, params: UserQuery) -> list[User]:
+        statement = select(User)
+
+        # Apply filters based on query parameters
+        if params.search:
+            statement = statement.where(col(User.name).ilike(f"%{params.search}%"))
+        if params.email:
+            statement = statement.where(col(User.email).ilike(f"%{params.email}%"))
+        if params.phone:
+            statement = statement.where(User.phone == params.phone)
+
+        # Execute the query with ordering, limit, and offset for pagination
+        users = await self.session.exec(
+            statement.order_by(col(User.id))
+            .limit(params.limit)
+            .offset((params.page - 1) * params.limit)
+        )
+
+        return list(users.all())
+
+    async def get_user(self, user_id: int) -> User | None:
+        statement = select(User).where(User.id == user_id)
+        result = await self.session.exec(statement)
+        return result.first()
+
+    async def has_bookings(self, user_id: int) -> bool:
+        statement = select(Booking.id).where(Booking.user_id == user_id).limit(1)
+        result = await self.session.exec(statement)
+        return result.first() is not None
+
+    async def create_or_update_user(self, user: User) -> User:
+        self.session.add(user)
+        try:
+            await self.session.flush()
+        except IntegrityError as exc:
+            if (
+                isinstance(exc.orig, sqlite3.IntegrityError)
+                and exc.orig.sqlite_errorcode == sqlite3.SQLITE_CONSTRAINT_UNIQUE
+                and str(exc.orig) == "UNIQUE constraint failed: users.email"
+            ):
+                raise UserEmailConflictError("A user with this email already exists") from exc
+            raise
+        await self.session.refresh(user)
+        return user
+
+    async def delete_user(self, user: User) -> None:
+        await self.session.delete(user)
+        await self.session.flush()

@@ -20,14 +20,12 @@ class BookingRepository:
         # Apply filters based on query parameters
         if query.room_id is not None:
             statement = statement.where(col(Booking.room_id) == query.room_id)
-        if query.guest_name is not None:
-            statement = statement.where(
-                col(Booking.guest_name).ilike(f"%{query.guest_name}%")
-            )
+        if query.user_id is not None:
+            statement = statement.where(col(Booking.user_id) == query.user_id)
         if query.to_dttm is not None and query.from_dttm is not None:
-            statement = statement.where(
-                col(Booking.checkin_dttm) < query.to_dttm
-            ).where(col(Booking.checkout_dttm) > query.from_dttm)
+            statement = statement.where(col(Booking.checkin_dttm) < query.to_dttm).where(
+                col(Booking.checkout_dttm) > query.from_dttm
+            )
 
         # Execute the query with ordering, limit, and offset for pagination
         result = await self.session.exec(
@@ -60,9 +58,7 @@ class BookingRepository:
         if exclude_booking_id is not None:
             bookings = [b for b in bookings if b.id != exclude_booking_id]
         if bookings:
-            raise BookingConflictError(
-                "Booking conflict detected for the given datetime range"
-            )
+            raise BookingConflictError("Booking conflict detected for the given datetime range")
 
     async def create_or_update_booking(self, booking: Booking) -> Booking:
         await self._detect_booking_conflicts(

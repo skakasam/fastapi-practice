@@ -1,4 +1,4 @@
-"""Preferences API router for the FastAPI application"""
+"""Preferences API router"""
 
 from fastapi import APIRouter, Response, status
 

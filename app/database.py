@@ -14,14 +14,14 @@ from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.exceptions import DatabaseBusyError
-from app.models import booking, room  # noqa: F401
+from app.models import booking, room, user  # noqa: F401
 from app.settings import get_settings
 
 logger = logging.getLogger(__name__)
 
 DB_DIR = Path(__file__).resolve().parents[1] / "db"
 DB_URL = f"sqlite+aiosqlite:///{DB_DIR / 'app.db'}"
-TRIGGERS_SQL = DB_DIR / "triggers.sql"
+USERS_SEED_SQL = DB_DIR / "users_seed.sql"
 ROOMS_SEED_SQL = DB_DIR / "rooms_seed.sql"
 BOOKINGS_SEED_SQL = DB_DIR / "bookings_seed.sql"
 
@@ -45,9 +45,7 @@ def get_engine() -> AsyncEngine:
         if _engine is None:
             settings = get_settings()
             database_url = settings.secrets.database_url
-            engine_url = (
-                database_url.get_secret_value() if database_url is not None else DB_URL
-            )
+            engine_url = database_url.get_secret_value() if database_url is not None else DB_URL
 
             if database_url is not None:
                 logger.info("Using database URL from env settings.")
@@ -83,9 +81,7 @@ async def write_transaction(session: AsyncSession) -> AsyncGenerator[None]:
             and error_code & 0xFF == sqlite3.SQLITE_BUSY
         ):
             logger.warning("SQLite is busy; write transaction could not complete")
-            raise DatabaseBusyError(
-                "Database is busy; please retry the request"
-            ) from exc
+            raise DatabaseBusyError("Database is busy; please retry the request") from exc
         raise
 
 
@@ -97,10 +93,10 @@ async def get_session() -> AsyncGenerator[AsyncSession]:
 async def init_db():
     async with get_engine().begin() as connection:
         await connection.run_sync(SQLModel.metadata.create_all)
-        # await connection.exec_driver_sql(TRIGGERS_SQL.read_text(encoding="utf-8"))
 
 
 async def seed_db():
     async with get_engine().begin() as connection:
+        await connection.exec_driver_sql(USERS_SEED_SQL.read_text(encoding="utf-8"))
         await connection.exec_driver_sql(ROOMS_SEED_SQL.read_text(encoding="utf-8"))
         await connection.exec_driver_sql(BOOKINGS_SEED_SQL.read_text(encoding="utf-8"))

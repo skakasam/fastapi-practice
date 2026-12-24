@@ -1,4 +1,4 @@
-"""General API router for the FastAPI application"""
+"""General API router"""
 
 from typing import Annotated
 

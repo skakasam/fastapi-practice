@@ -7,17 +7,11 @@ from pydantic import (
     AfterValidator,
     BaseModel,
     Field,
-    StringConstraints,
     field_validator,
     model_validator,
 )
 
 from app.exceptions import BookingDateRangeError
-from app.settings import get_settings
-
-settings = get_settings()
-MIN_NAME_LENGTH = settings.config.min_name_length
-MAX_NAME_LENGTH = settings.config.max_name_length
 
 
 def normalize_booking_datetime(value: datetime) -> datetime:
@@ -49,14 +43,12 @@ RoomId = Annotated[
     ),
 ]
 
-GuestName = Annotated[
-    str,
+UserId = Annotated[
+    int,
     Field(
         ...,
-        min_length=MIN_NAME_LENGTH,
-        max_length=MAX_NAME_LENGTH,
-        title="Guest Name",
-        description="Name of the guest for the booking",
+        title="User ID",
+        description="Unique identifier for the user",
     ),
 ]
 
@@ -85,7 +77,7 @@ class BookingBase(BaseModel):
     """Base schema for booking."""
 
     room_id: RoomId
-    guest_name: GuestName
+    user_id: UserId
     checkin_dttm: CheckinDttm
     checkout_dttm: CheckoutDttm
 
@@ -109,13 +101,13 @@ class BookingUpdate(BaseModel):
     """Booking update schema."""
 
     room_id: RoomId | None = None
-    guest_name: GuestName | None = None
+    user_id: UserId | None = None
     checkin_dttm: CheckinDttm | None = None
     checkout_dttm: CheckoutDttm | None = None
 
     @field_validator(
         "room_id",
-        "guest_name",
+        "user_id",
         "checkin_dttm",
         "checkout_dttm",
         mode="before",
@@ -133,16 +125,6 @@ class BookingUpdate(BaseModel):
         if checkout is not None and checkin is not None:
             validate_booking_date_range(checkin, checkout)
         return self
-
-
-GuestNameQuery = Annotated[
-    str,
-    StringConstraints(
-        to_lower=True,
-        min_length=MIN_NAME_LENGTH,
-        max_length=MAX_NAME_LENGTH,
-    ),
-]
 
 
 class BookingQuery(BaseModel):
@@ -167,11 +149,11 @@ class BookingQuery(BaseModel):
         examples=[1],
         description="Filter bookings by room ID",
     )
-    guest_name: GuestNameQuery | None = Field(
+    user_id: int | None = Field(
         default=None,
-        title="Guest Name",
-        examples=["john"],
-        description="Filter bookings by guest name",
+        title="User ID",
+        examples=[1],
+        description="Filter bookings by user ID",
     )
     from_dttm: CheckinDttm | None = Field(
         default=None,

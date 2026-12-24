@@ -1,4 +1,4 @@
-"""Rooms API router for the FastAPI application"""
+"""Rooms API router"""
 
 from typing import Annotated
 
@@ -36,9 +36,7 @@ async def get_rooms(
     summary="Create a new room",
     response_description="Creates a new room and returns it",
     responses={
-        status.HTTP_409_CONFLICT: {
-            "description": "A room with this name already exists",
-        },
+        status.HTTP_409_CONFLICT: {"description": "A room with this name already exists"},
         status.HTTP_503_SERVICE_UNAVAILABLE: {"description": "Database is busy"},
     },
 )
@@ -49,9 +47,7 @@ async def create_room(room_input: RoomCreate, service: RoomsServiceDep) -> RoomR
         created_room = await service.create_room(room_input)
         return created_room
     except RoomNameConflictError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
 
 
 @router.get(
@@ -60,11 +56,7 @@ async def create_room(room_input: RoomCreate, service: RoomsServiceDep) -> RoomR
     status_code=status.HTTP_200_OK,
     summary="Get room by ID",
     response_description="Returns information about the specified room",
-    responses={
-        status.HTTP_404_NOT_FOUND: {
-            "description": "Room not found",
-        }
-    },
+    responses={status.HTTP_404_NOT_FOUND: {"description": "Room not found"}},
 )
 async def get_room(id: RoomId, service: RoomsServiceDep) -> RoomRead:
     """Returns information about the room"""
@@ -73,9 +65,7 @@ async def get_room(id: RoomId, service: RoomsServiceDep) -> RoomRead:
         room = await service.get_room(id)
         return room
     except RoomNotFoundError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
 
 @router.patch(
@@ -85,30 +75,20 @@ async def get_room(id: RoomId, service: RoomsServiceDep) -> RoomRead:
     summary="Update room by ID",
     response_description="Updates information about the specified room",
     responses={
-        status.HTTP_404_NOT_FOUND: {
-            "description": "Room not found",
-        },
-        status.HTTP_409_CONFLICT: {
-            "description": "A room with this name already exists",
-        },
+        status.HTTP_404_NOT_FOUND: {"description": "Room not found"},
+        status.HTTP_409_CONFLICT: {"description": "A room with this name already exists"},
         status.HTTP_503_SERVICE_UNAVAILABLE: {"description": "Database is busy"},
     },
 )
-async def update_room(
-    id: RoomId, room_update: RoomUpdate, service: RoomsServiceDep
-) -> RoomRead:
+async def update_room(id: RoomId, room_update: RoomUpdate, service: RoomsServiceDep) -> RoomRead:
     """Updates information about the room"""
     try:
         updated_room = await service.update_room(id, room_update)
         return updated_room
     except RoomNotFoundError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except RoomNameConflictError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
 
 
 @router.delete(
@@ -131,10 +111,6 @@ async def delete_room(id: RoomId, service: RoomsServiceDep) -> dict[str, str]:
         await service.delete_room(id)
         return {"detail": f"Room {id} deleted successfully"}
     except RoomNotFoundError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except RoomHasBookingsError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
