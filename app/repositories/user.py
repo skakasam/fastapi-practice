@@ -3,10 +3,11 @@
 import sqlite3
 
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import selectinload
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.exceptions import UserEmailConflictError
+from app.exceptions import ConflictError
 from app.models.booking import Booking
 from app.models.user import User
 from app.schemas.user import UserQuery
@@ -41,6 +42,17 @@ class UsersRepository:
         result = await self.session.exec(statement)
         return result.first()
 
+    async def get_user_bookings(self, user_id: int) -> User | None:
+        statement = (
+            select(User)
+            .where(User.id == user_id)
+            # Load bookings relationship eagerly to avoid lazy loading
+            .options(selectinload(User.bookings))  # type: ignore
+        )
+        result = await self.session.exec(statement)
+        user = result.first()
+        return user
+
     async def has_bookings(self, user_id: int) -> bool:
         statement = select(Booking.id).where(Booking.user_id == user_id).limit(1)
         result = await self.session.exec(statement)
@@ -56,7 +68,11 @@ class UsersRepository:
                 and exc.orig.sqlite_errorcode == sqlite3.SQLITE_CONSTRAINT_UNIQUE
                 and str(exc.orig) == "UNIQUE constraint failed: users.email"
             ):
-                raise UserEmailConflictError("A user with this email already exists") from exc
+                raise ConflictError(
+                    resource="User",
+                    resource_id=user.email,
+                    message=f"A user with email {user.email} already exists",
+                ) from exc
             raise
         await self.session.refresh(user)
         return user

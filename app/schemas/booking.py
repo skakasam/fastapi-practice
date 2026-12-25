@@ -11,7 +11,8 @@ from pydantic import (
     model_validator,
 )
 
-from app.exceptions import BookingDateRangeError
+from app.core.utilities import dttm_to_str
+from app.exceptions import BadRequestError
 
 
 def normalize_booking_datetime(value: datetime) -> datetime:
@@ -22,7 +23,13 @@ def normalize_booking_datetime(value: datetime) -> datetime:
 
 def validate_booking_date_range(checkin: datetime, checkout: datetime) -> None:
     if checkout <= checkin:
-        raise BookingDateRangeError("Check-out datetime must be after check-in datetime")
+        raise BadRequestError(
+            message="checkout_dttm must be after checkin_dttm",
+            details={
+                "checkin_dttm": dttm_to_str(checkin),
+                "checkout_dttm": dttm_to_str(checkout),
+            },
+        )
 
 
 BookingId = Annotated[
@@ -173,9 +180,20 @@ class BookingQuery(BaseModel):
         checkin = self.from_dttm
         checkout = self.to_dttm
         if (checkin and not checkout) or (checkout and not checkin):
-            raise ValueError(
-                "Both From and To datetimes must be provided when querying by date range"
+            raise BadRequestError(
+                message="Both from_dttm and to_dttm must be provided when querying by date range",
+                details={
+                    "from_dttm": dttm_to_str(checkin) if checkin else None,
+                    "to_dttm": dttm_to_str(checkout) if checkout else None,
+                },
             )
+
         if checkout and checkin and checkout <= checkin:
-            raise ValueError("To datetime must be after From datetime")
+            raise BadRequestError(
+                message="to_dttm must be after from_dttm",
+                details={
+                    "from_dttm": dttm_to_str(checkin),
+                    "to_dttm": dttm_to_str(checkout),
+                },
+            )
         return self

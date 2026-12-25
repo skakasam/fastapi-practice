@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.exceptions import DatabaseBusyError
+from app.exceptions import ExternalServiceError
 from app.models import booking, room, user  # noqa: F401
 from app.settings import get_settings
 
@@ -81,11 +81,14 @@ async def write_transaction(session: AsyncSession) -> AsyncGenerator[None]:
             and error_code & 0xFF == sqlite3.SQLITE_BUSY
         ):
             logger.warning("SQLite is busy; write transaction could not complete")
-            raise DatabaseBusyError("Database is busy; please retry the request") from exc
+            raise ExternalServiceError(
+                service="SQLite DB",
+                message="Database is busy. Please try again later.",
+            ) from exc
         raise
 
 
-async def get_session() -> AsyncGenerator[AsyncSession]:
+async def get_session():
     async with AsyncSession(bind=get_engine()) as session:
         yield session
 

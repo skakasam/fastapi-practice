@@ -2,10 +2,10 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Path, Query, status
+from fastapi import APIRouter, Path, Query, status
 
 from app.dependencies import RoomsServiceDep
-from app.exceptions import RoomHasBookingsError, RoomNameConflictError, RoomNotFoundError
+from app.schemas.booking import BookingRead
 from app.schemas.room import RoomCreate, RoomQuery, RoomRead, RoomUpdate
 
 router = APIRouter()
@@ -42,12 +42,8 @@ async def get_rooms(
 )
 async def create_room(room_input: RoomCreate, service: RoomsServiceDep) -> RoomRead:
     """Creates a new room"""
-
-    try:
-        created_room = await service.create_room(room_input)
-        return created_room
-    except RoomNameConflictError as exc:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    created_room = await service.create_room(room_input)
+    return created_room
 
 
 @router.get(
@@ -60,12 +56,22 @@ async def create_room(room_input: RoomCreate, service: RoomsServiceDep) -> RoomR
 )
 async def get_room(id: RoomId, service: RoomsServiceDep) -> RoomRead:
     """Returns information about the room"""
+    room = await service.get_room(id)
+    return room
 
-    try:
-        room = await service.get_room(id)
-        return room
-    except RoomNotFoundError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+@router.get(
+    path="/{id}/bookings",
+    response_model=list[BookingRead],
+    status_code=status.HTTP_200_OK,
+    summary="Get bookings for a room",
+    response_description="Returns a list of all bookings for the specified room",
+    responses={status.HTTP_404_NOT_FOUND: {"description": "Room not found"}},
+)
+async def list_room_bookings(id: RoomId, service: RoomsServiceDep) -> list[BookingRead]:
+    """Returns a list of all bookings for the room"""
+    bookings = await service.list_room_bookings(id)
+    return bookings
 
 
 @router.patch(
@@ -82,13 +88,8 @@ async def get_room(id: RoomId, service: RoomsServiceDep) -> RoomRead:
 )
 async def update_room(id: RoomId, room_update: RoomUpdate, service: RoomsServiceDep) -> RoomRead:
     """Updates information about the room"""
-    try:
-        updated_room = await service.update_room(id, room_update)
-        return updated_room
-    except RoomNotFoundError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
-    except RoomNameConflictError as exc:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    updated_room = await service.update_room(id, room_update)
+    return updated_room
 
 
 @router.delete(
@@ -97,20 +98,12 @@ async def update_room(id: RoomId, room_update: RoomUpdate, service: RoomsService
     summary="Delete room by ID",
     response_description="Deletes the specified room",
     responses={
-        status.HTTP_404_NOT_FOUND: {
-            "description": "Room not found",
-        },
+        status.HTTP_404_NOT_FOUND: {"description": "Room not found"},
         status.HTTP_409_CONFLICT: {"description": "Room has bookings"},
         status.HTTP_503_SERVICE_UNAVAILABLE: {"description": "Database is busy"},
     },
 )
 async def delete_room(id: RoomId, service: RoomsServiceDep) -> dict[str, str]:
     """Deletes the specified room"""
-
-    try:
-        await service.delete_room(id)
-        return {"detail": f"Room {id} deleted successfully"}
-    except RoomNotFoundError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
-    except RoomHasBookingsError as exc:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    await service.delete_room(id)
+    return {"detail": f"Room {id} deleted successfully"}

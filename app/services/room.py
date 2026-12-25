@@ -1,9 +1,10 @@
 """Room domain service."""
 
 from app.database import write_transaction
-from app.exceptions import RoomHasBookingsError, RoomNotFoundError
+from app.exceptions import BadRequestError, NotFoundError
 from app.models.room import Room
 from app.repositories.room import RoomsRepository
+from app.schemas.booking import BookingRead
 from app.schemas.room import RoomCreate, RoomQuery, RoomRead, RoomUpdate
 
 
@@ -14,7 +15,21 @@ class RoomsService:
     async def _find_room(self, id: int) -> Room:
         room = await self.repository.get_room(id)
         if room is None:
-            raise RoomNotFoundError(f"Room with id {id} not found")
+            raise NotFoundError(
+                resource="Room",
+                resource_id=id,
+                message=f"Room with id {id} not found",
+            )
+        return room
+
+    async def _find_room_with_bookings(self, id: int) -> Room:
+        room = await self.repository.get_room_bookings(id)
+        if room is None:
+            raise NotFoundError(
+                resource="Room",
+                resource_id=id,
+                message=f"Room with id {id} not found",
+            )
         return room
 
     def _convert_room(self, room: Room) -> RoomRead:
@@ -35,6 +50,11 @@ class RoomsService:
         room = await self._find_room(room_id)
         return self._convert_room(room)
 
+    async def list_room_bookings(self, room_id: int) -> list[BookingRead]:
+        room = await self._find_room_with_bookings(room_id)
+        bookings = room.bookings
+        return [BookingRead.model_validate(booking, from_attributes=True) for booking in bookings]
+
     async def update_room(self, id: int, room_input: RoomUpdate) -> RoomRead:
         async with write_transaction(self.repository.session):
             room = await self._find_room(id)
@@ -45,7 +65,14 @@ class RoomsService:
 
     async def delete_room(self, id: int) -> None:
         async with write_transaction(self.repository.session):
-            room = await self._find_room(id)
+            room = await self._find_room_with_bookings(id)
+            bookings = room.bookings
             if await self.repository.has_bookings(id):
-                raise RoomHasBookingsError("Cannot delete a room with bookings")
+                raise BadRequestError(
+                    message=f"Cannot delete room with id {id} because it has associated bookings",
+                    details={
+                        "room_id": id,
+                        "bookings": [booking.model_dump() for booking in bookings],
+                    },
+                )
             await self.repository.delete_room(room)

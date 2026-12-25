@@ -15,11 +15,7 @@ if TYPE_CHECKING:
 settings = get_settings()
 MIN_NAME_LENGTH = settings.config.min_name_length
 MAX_NAME_LENGTH = settings.config.max_name_length
-DATETIME_GLOB = (
-    "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] "
-    "[0-9][0-9]:[0-9][0-9]:[0-9][0-9]."
-    "[0-9][0-9][0-9][0-9][0-9][0-9]"
-)
+DATETIME_GLOB = "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9][0-9][0-9][0-9]"
 
 BookingId = Annotated[
     int | None,
@@ -66,8 +62,7 @@ GuestName = Annotated[
         nullable=False,
         sa_column_args=(
             CheckConstraint(
-                f"typeof(guest_name) = 'text' "
-                f"AND length(guest_name) BETWEEN {MIN_NAME_LENGTH} AND {MAX_NAME_LENGTH}",
+                f"typeof(guest_name) = 'text' AND length(guest_name) BETWEEN {MIN_NAME_LENGTH} AND {MAX_NAME_LENGTH}",
                 name="ck_guest_name_length",
             ),
         ),

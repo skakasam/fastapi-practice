@@ -2,10 +2,11 @@
 
 from datetime import datetime
 
+from sqlalchemy.orm import joinedload
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.exceptions import BookingConflictError
+from app.exceptions import ConflictError
 from app.models.booking import Booking
 from app.schemas.booking import BookingQuery
 
@@ -41,6 +42,16 @@ class BookingRepository:
         result = await self.session.exec(statement)
         return result.first()
 
+    async def get_booking_info(self, booking_id: int) -> Booking | None:
+        statement = (
+            select(Booking)
+            .where(col(Booking.id) == booking_id)
+            # Load related room and user eagerly to avoid lazy loading
+            .options(joinedload(Booking.room), joinedload(Booking.user))  # type: ignore
+        )
+        result = await self.session.exec(statement)
+        return result.first()
+
     async def _find_overlapping_bookings(
         self, room_id: int, from_dttm: datetime, to_dttm: datetime
     ) -> list[Booking]:
@@ -58,7 +69,15 @@ class BookingRepository:
         if exclude_booking_id is not None:
             bookings = [b for b in bookings if b.id != exclude_booking_id]
         if bookings:
-            raise BookingConflictError("Booking conflict detected for the given datetime range")
+            other_booking_ids = [b.id for b in bookings]
+            raise ConflictError(
+                resource="conflicting_bookings",
+                resource_id=other_booking_ids,
+                message=(
+                    f"Booking conflict detected for the given datetime range "
+                    f"(from:{from_dttm}, to: {to_dttm}) for room_id {room_id}"
+                ),
+            )
 
     async def create_or_update_booking(self, booking: Booking) -> Booking:
         await self._detect_booking_conflicts(

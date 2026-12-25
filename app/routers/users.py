@@ -2,10 +2,10 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Path, Query, status
+from fastapi import APIRouter, Path, Query, status
 
 from app.dependencies import UsersServiceDep
-from app.exceptions import UserEmailConflictError, UserHasBookingsError, UserNotFoundError
+from app.schemas.booking import BookingRead
 from app.schemas.user import UserCreate, UserQuery, UserRead, UserUpdate
 
 router = APIRouter()
@@ -24,7 +24,6 @@ async def get_users(
     params: Annotated[UserQuery, Query()], service: UsersServiceDep
 ) -> list[UserRead]:
     """Returns a list of all users"""
-
     users = await service.list_users(params)
     return users
 
@@ -42,12 +41,8 @@ async def get_users(
 )
 async def create_user(user_input: UserCreate, service: UsersServiceDep) -> UserRead:
     """Creates a new user"""
-
-    try:
-        created_user = await service.create_user(user_input)
-        return created_user
-    except UserEmailConflictError as exc:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    created_user = await service.create_user(user_input)
+    return created_user
 
 
 @router.get(
@@ -60,12 +55,22 @@ async def create_user(user_input: UserCreate, service: UsersServiceDep) -> UserR
 )
 async def get_user(id: UserId, service: UsersServiceDep) -> UserRead:
     """Returns information about the user"""
+    user = await service.get_user(id)
+    return user
 
-    try:
-        user = await service.get_user(id)
-        return user
-    except UserNotFoundError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+@router.get(
+    path="/{id}/bookings",
+    response_model=list[BookingRead],
+    status_code=status.HTTP_200_OK,
+    summary="Get bookings for a user",
+    response_description="Returns a list of bookings for the specified user",
+    responses={status.HTTP_404_NOT_FOUND: {"description": "User not found"}},
+)
+async def get_user_bookings(id: UserId, service: UsersServiceDep) -> list[BookingRead]:
+    """Returns a list of bookings for the specified user"""
+    bookings = await service.list_user_bookings(id)
+    return bookings
 
 
 @router.patch(
@@ -82,13 +87,8 @@ async def get_user(id: UserId, service: UsersServiceDep) -> UserRead:
 )
 async def update_user(id: UserId, user_update: UserUpdate, service: UsersServiceDep) -> UserRead:
     """Updates information about the user"""
-    try:
-        updated_user = await service.update_user(id, user_update)
-        return updated_user
-    except UserNotFoundError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
-    except UserEmailConflictError as exc:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    updated_user = await service.update_user(id, user_update)
+    return updated_user
 
 
 @router.delete(
@@ -104,11 +104,5 @@ async def update_user(id: UserId, user_update: UserUpdate, service: UsersService
 )
 async def delete_user(id: UserId, service: UsersServiceDep) -> dict[str, str]:
     """Deletes the specified user"""
-
-    try:
-        await service.delete_user(id)
-        return {"detail": f"User {id} deleted successfully"}
-    except UserNotFoundError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
-    except UserHasBookingsError as exc:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    await service.delete_user(id)
+    return {"detail": f"User {id} deleted successfully"}

@@ -1,9 +1,10 @@
 """User domain service."""
 
 from app.database import write_transaction
-from app.exceptions import UserHasBookingsError, UserNotFoundError
+from app.exceptions import BadRequestError, NotFoundError
 from app.models.user import User
 from app.repositories.user import UsersRepository
+from app.schemas.booking import BookingRead
 from app.schemas.user import UserCreate, UserQuery, UserRead, UserUpdate
 
 
@@ -14,7 +15,23 @@ class UsersService:
     async def _find_user(self, id: int) -> User:
         user = await self.repository.get_user(id)
         if user is None:
-            raise UserNotFoundError(f"User with id {id} not found")
+            raise NotFoundError(
+                resource="User",
+                resource_id=id,
+                message=f"User with id {id} not found",
+            )
+
+        return user
+
+    async def _find_user_with_bookings(self, id: int) -> User:
+        user = await self.repository.get_user_bookings(id)
+        if user is None:
+            raise NotFoundError(
+                resource="User",
+                resource_id=id,
+                message=f"User with id {id} not found",
+            )
+
         return user
 
     def _convert_user(self, user: User) -> UserRead:
@@ -35,6 +52,11 @@ class UsersService:
         user = await self._find_user(user_id)
         return self._convert_user(user)
 
+    async def list_user_bookings(self, user_id: int) -> list[BookingRead]:
+        user = await self._find_user_with_bookings(user_id)
+        bookings = user.bookings
+        return [BookingRead.model_validate(booking, from_attributes=True) for booking in bookings]
+
     async def update_user(self, id: int, user_input: UserUpdate) -> UserRead:
         async with write_transaction(self.repository.session):
             user = await self._find_user(id)
@@ -45,7 +67,14 @@ class UsersService:
 
     async def delete_user(self, id: int) -> None:
         async with write_transaction(self.repository.session):
-            user = await self._find_user(id)
-            if await self.repository.has_bookings(id):
-                raise UserHasBookingsError("Cannot delete a user with bookings")
+            user = await self._find_user_with_bookings(id)
+            bookings = user.bookings
+            if bookings:
+                raise BadRequestError(
+                    message=f"Cannot delete user with id {id} because they have associated bookings",
+                    details={
+                        "user_id": id,
+                        "bookings": [booking.model_dump() for booking in bookings],
+                    },
+                )
             await self.repository.delete_user(user)
