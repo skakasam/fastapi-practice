@@ -1,0 +1,185 @@
+
+################################################################################
+### RestCraft (https://github.com/jidohyun/restcraft)
+### REST client for Zed — write requests in .http / .rest files and send them
+### without leaving the editor. RestCraft is a Rust port of vscode-restclient
+### semantics, adapted to Zed's extension model.
+################################################################################
+### Example Usage:
+### ### Get a user
+### # @name getUser
+### GET {{host}}/users/1
+### Accept: application/json
+###
+### ### Chain off the previous response
+### POST {{host}}/audit
+### Content-Type: application/json
+###
+### { "userId": {{getUser.response.body.$.id}}, "traceId": "{{$guid}}" }
+################################################################################
+
+################################################################################
+### Rent a Room API Documentation
+################################################################################
+### OpenAPI Documentation
+get {{base_url}}/openapi.json
+
+### Swagger UI Documentation
+get {{base_url}}/docs
+
+### Redoc UI Documentation
+get {{base_url}}/redoc
+
+################################################################################
+### Base Endpoints
+################################################################################
+### Base URL
+get {{base_url}}
+
+### Ping endpoint
+get {{base_url}}/ping
+
+################################################################################
+### Preferences Endpoints
+################################################################################
+### Set preferences endpoint
+get {{base_url}}/preferences
+
+### Delete preferences endpoint
+delete {{base_url}}/preferences
+
+################################################################################
+### Users Endpoints
+################################################################################
+### Get users endpoint
+get {{base_url}}/users
+
+### Get users endpoint with query parameters`
+get {{base_url}}/users?search=john
+
+### Get users endpoint with pagination
+get {{base_url}}/users?has_bookings=false&limit=10&page=1
+
+### Create user endpoint
+post {{base_url}}/users
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Jane Doe",
+  "email": "jane@example.com",
+  "phone": "+1 202-456-8090"
+}
+
+### Get user endpoint by ID
+get {{base_url}}/users/51
+
+### Get user bookings endpoint by user ID
+get {{base_url}}/users/50/bookings
+
+### Get user stays endpoint by user ID
+get {{base_url}}/users/50/stays
+
+### Update user endpoint by ID
+patch {{base_url}}/users/51
+Content-Type: application/json
+Accept: application/json
+
+{
+  "email": "john@test.com",
+  "phone": "+12026543210"
+}
+
+### Delete user endpoint by ID
+delete {{base_url}}/users/51
+
+################################################################################
+### Rooms Endpoints
+################################################################################
+### Get rooms endpoint
+get {{base_url}}/rooms
+
+### Get rooms endpoint with query parameters
+get {{base_url}}/rooms?room_type=house
+
+### Get rooms endpoint with pagination
+get {{base_url}}/rooms?min_price=350&max_price=500&limit=5&page=1
+
+### Create room endpoint
+post {{base_url}}/rooms
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Serene Lakehouse",
+  "bedrooms": 3.0,
+  "bathrooms": 2.0,
+  "room_type": "house",
+  "price_per_night": 275
+}
+
+### Get room endpoint by ID
+get {{base_url}}/rooms/102
+
+### Get room bookings endpoint by room ID
+get {{base_url}}/rooms/102/bookings
+
+### Get room stats endpoint by room ID
+get {{base_url}}/rooms/102/stats
+
+### Update room endpoint by ID
+patch {{base_url}}/rooms/101
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Cozy Farmhouse",
+  "bedrooms": 3.5,
+  "price_per_night": 300
+}
+
+### Delete room endpoint by ID
+delete {{base_url}}/rooms/101
+
+################################################################################
+### Bookings Endpoints
+################################################################################
+### Get bookings endpoint
+get {{base_url}}/bookings
+
+### Get bookings endpoint with query parameters
+get {{base_url}}/bookings?user_id=51
+
+### Get bookings endpoint with pagination
+get {{base_url}}/bookings?from_dttm=2026-12-15T00:00:00Z&to_dttm=2026-12-31T23:59:59Z&limit=5&page=1
+
+### Create booking endpoint
+post {{base_url}}/bookings
+Content-Type: application/json
+Accept: application/json
+
+{
+  "room_id": 90,
+  "user_id": 50,
+  "checkin_dttm": "2026-12-30T15:00:00.000000Z",
+  "checkout_dttm": "2027-01-02T11:00:00.000000Z"
+}
+
+### Get booking endpoint by ID
+get {{base_url}}/bookings/251
+
+### Get booking info endpoint by ID
+get {{base_url}}/bookings/251/info
+
+### Update booking endpoint by ID
+patch {{base_url}}/bookings/251
+Content-Type: application/json
+Accept: application/json
+
+{
+  "checkin_dttm": "2026-12-24T15:00:00Z",
+  "checkout_dttm": "2026-12-28T11:00:00Z"
+}
+
+### Delete booking endpoint by ID
+delete {{base_url}}/bookings/251

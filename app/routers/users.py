@@ -6,6 +6,7 @@ from fastapi import APIRouter, Path, Query, status
 
 from app.dependencies import UsersServiceDep
 from app.schemas.booking import BookingRead
+from app.schemas.room import RoomRead
 from app.schemas.user import UserCreate, UserQuery, UserRead, UserUpdate
 
 router = APIRouter()
@@ -71,6 +72,20 @@ async def get_user_bookings(id: UserId, service: UsersServiceDep) -> list[Bookin
     """Returns a list of bookings for the specified user"""
     bookings = await service.list_user_bookings(id)
     return bookings
+
+
+@router.get(
+    path="/{id}/stays",
+    response_model=list[RoomRead],
+    status_code=status.HTTP_200_OK,
+    summary="Get rooms stayed in by a user",
+    response_description="Returns a list of rooms that the specified user has stayed in",
+    responses={status.HTTP_404_NOT_FOUND: {"description": "User not found"}},
+)
+async def get_user_stays(id: UserId, service: UsersServiceDep) -> list[RoomRead]:
+    """Returns a list of rooms that the specified user has stayed in"""
+    stays = await service.list_user_stays(id)
+    return stays
 
 
 @router.patch(

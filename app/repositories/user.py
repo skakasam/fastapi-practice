@@ -4,11 +4,12 @@ import sqlite3
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
-from sqlmodel import col, select
+from sqlmodel import col, exists, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.exceptions import ConflictError
 from app.models.booking import Booking
+from app.models.room import Room
 from app.models.user import User
 from app.schemas.user import UserQuery
 
@@ -27,6 +28,12 @@ class UsersRepository:
             statement = statement.where(col(User.email).ilike(f"%{params.email}%"))
         if params.phone:
             statement = statement.where(User.phone == params.phone)
+        if params.has_bookings is not None:
+            statement = statement.where(
+                exists().where(col(Booking.user_id) == User.id)
+                if params.has_bookings
+                else ~exists().where(col(Booking.user_id) == User.id)
+            )
 
         # Execute the query with ordering, limit, and offset for pagination
         users = await self.session.exec(
@@ -52,6 +59,16 @@ class UsersRepository:
         result = await self.session.exec(statement)
         user = result.first()
         return user
+
+    async def get_user_stays(self, user_id: int) -> list[Room]:
+        statement = (
+            select(Room)
+            .join(Booking, col(Booking.room_id) == Room.id)
+            .where(Booking.user_id == user_id)
+            .distinct()
+        )
+        rooms = await self.session.exec(statement)
+        return list(rooms.all())
 
     async def has_bookings(self, user_id: int) -> bool:
         statement = select(Booking.id).where(Booking.user_id == user_id).limit(1)

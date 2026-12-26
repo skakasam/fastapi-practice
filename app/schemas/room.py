@@ -102,6 +102,13 @@ class RoomRead(RoomBase):
     id: RoomId
 
 
+class RoomStats(RoomRead):
+    """Room statistics schema."""
+
+    total_bookings: int
+    total_guests: int
+
+
 class RoomUpdate(BaseModel):
     """Room update schema."""
 
@@ -128,11 +135,7 @@ class RoomUpdate(BaseModel):
 
 SearchQuery = Annotated[
     str,
-    StringConstraints(
-        to_lower=True,
-        min_length=MIN_NAME_LENGTH,
-        max_length=MAX_NAME_LENGTH,
-    ),
+    StringConstraints(to_lower=True, min_length=MIN_NAME_LENGTH, max_length=MAX_NAME_LENGTH),
 ]
 
 MinPriceQuery = Annotated[int, Field(ge=MIN_PRICE, le=MAX_PRICE)]
@@ -179,6 +182,11 @@ class RoomQuery(BaseModel):
         title="Maximum price",
         examples=[MIN_PRICE, MAX_PRICE],
         description="Filter rooms by maximum price",
+    )
+    has_bookings: bool | None = Field(
+        default=None,
+        title="Has Bookings",
+        description="Filter rooms by whether they have bookings or not",
     )
 
     @field_validator("room_type", mode="before")

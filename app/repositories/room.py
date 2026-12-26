@@ -4,7 +4,7 @@ import sqlite3
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
-from sqlmodel import col, select
+from sqlmodel import col, exists, func, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.exceptions import ConflictError
@@ -29,6 +29,12 @@ class RoomsRepository:
             statement = statement.where(col(Room.name).ilike(f"%{params.search}%"))
         if params.room_type:
             statement = statement.where(Room.room_type == params.room_type)
+        if params.has_bookings is not None:
+            statement = statement.where(
+                exists().where(col(Booking.room_id) == Room.id)
+                if params.has_bookings
+                else ~exists().where(col(Booking.room_id) == Room.id)
+            )
 
         # Execute the query with ordering, limit, and offset for pagination
         rooms = await self.session.exec(
@@ -50,6 +56,20 @@ class RoomsRepository:
             .where(Room.id == room_id)
             # Load bookings relationship eagerly to avoid lazy loading
             .options(selectinload(Room.bookings))  # type: ignore
+        )
+        result = await self.session.exec(statement)
+        return result.first()
+
+    async def get_room_stats(self, room_id: int) -> tuple[Room, int, int] | None:
+        statement = (
+            select(
+                Room,
+                func.count(col(Booking.id)).label("total_bookings"),
+                func.count(col(Booking.user_id).distinct()).label("total_guests"),
+            )
+            .outerjoin(Booking, col(Booking.room_id) == Room.id)
+            .where(Room.id == room_id)
+            .group_by(col(Room.id))
         )
         result = await self.session.exec(statement)
         return result.first()

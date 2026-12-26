@@ -133,3 +133,8 @@ class UserQuery(BaseModel):
         examples=["+11234567890", "+1-123-456-7890", "tel:+1-123-456-7890"],
         description="Filter users by phone number",
     )
+    has_bookings: bool | None = Field(
+        default=None,
+        title="Has Bookings",
+        description="Filter users by whether they have bookings or not",
+    )

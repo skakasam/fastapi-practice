@@ -222,7 +222,3 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
-
-# Others
-*.env.json
-*.http

@@ -6,7 +6,7 @@ from fastapi import APIRouter, Path, Query, status
 
 from app.dependencies import RoomsServiceDep
 from app.schemas.booking import BookingRead
-from app.schemas.room import RoomCreate, RoomQuery, RoomRead, RoomUpdate
+from app.schemas.room import RoomCreate, RoomQuery, RoomRead, RoomStats, RoomUpdate
 
 router = APIRouter()
 
@@ -72,6 +72,20 @@ async def list_room_bookings(id: RoomId, service: RoomsServiceDep) -> list[Booki
     """Returns a list of all bookings for the room"""
     bookings = await service.list_room_bookings(id)
     return bookings
+
+
+@router.get(
+    path="/{id}/stats",
+    response_model=RoomStats,
+    status_code=status.HTTP_200_OK,
+    summary="Get room statistics by ID",
+    response_description="Returns a list of all statistics for the specified room",
+    responses={status.HTTP_404_NOT_FOUND: {"description": "Room not found"}},
+)
+async def get_room_stats(id: RoomId, service: RoomsServiceDep) -> RoomStats:
+    """Returns a list of all statistics for the specified room"""
+    stats = await service.get_room_stats(id)
+    return stats
 
 
 @router.patch(

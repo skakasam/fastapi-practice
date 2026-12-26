@@ -37,12 +37,18 @@ RoomsRepositoryDep = Annotated[RoomsRepository, Depends(get_rooms_repository)]
 BookingRepositoryDep = Annotated[BookingRepository, Depends(get_booking_repository)]
 
 
-def get_users_service(repository: UsersRepositoryDep) -> UsersService:
-    return UsersService(repository)
+def get_users_service(
+    user_repository: UsersRepositoryDep,
+    booking_repository: BookingRepositoryDep,
+) -> UsersService:
+    return UsersService(user_repository, booking_repository)
 
 
-def get_rooms_service(repository: RoomsRepositoryDep) -> RoomsService:
-    return RoomsService(repository)
+def get_rooms_service(
+    room_repository: RoomsRepositoryDep,
+    booking_repository: BookingRepositoryDep,
+) -> RoomsService:
+    return RoomsService(room_repository, booking_repository)
 
 
 def get_booking_service(

@@ -92,4 +92,4 @@ class User(SQLModel, table=True):
     name: UserName
     email: UserEmail
     phone: UserPhone
-    bookings: list["Booking"] = Relationship(back_populates="user")
+    bookings: list["Booking"] = Relationship(back_populates="user", cascade_delete=False)

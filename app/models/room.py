@@ -133,4 +133,4 @@ class Room(SQLModel, table=True):
     bathrooms: Bathrooms
     room_type: RoomTypeValue
     price_per_night: RoomPrice
-    bookings: list["Booking"] = Relationship(back_populates="room")
+    bookings: list["Booking"] = Relationship(back_populates="room", cascade_delete=False)
