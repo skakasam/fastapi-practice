@@ -39,21 +39,21 @@ def configure_sqlite_connection(dbapi_connection, connection_record):
         cursor.close()
 
 
+def get_db_url() -> str:
+    settings = get_settings()
+    database_url = settings.secrets.database_url
+    return database_url.get_secret_value() if database_url is not None else DB_URL
+
+
 def get_engine() -> AsyncEngine:
     global _engine
     with _engine_lock:
         if _engine is None:
             settings = get_settings()
-            database_url = settings.secrets.database_url
-            engine_url = database_url.get_secret_value() if database_url is not None else DB_URL
-
-            if database_url is not None:
-                logger.info("Using database URL from env settings.")
-            else:
-                logger.info("Using database URL from default settings.")
+            database_url = get_db_url()
 
             _engine = create_async_engine(
-                url=engine_url,
+                url=database_url,
                 echo=settings.config.database_echo,
             )
             if _engine.dialect.name == "sqlite":

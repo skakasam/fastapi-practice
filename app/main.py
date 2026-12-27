@@ -24,6 +24,7 @@ from app.routers.rooms import router as rooms_router
 from app.routers.users import router as users_router
 from app.settings import get_settings
 
+settings = get_settings()
 openapi_tags = [
     {"name": "General", "description": "Endpoints for **_app_** information"},
     {"name": "Users", "description": "Endpoints for **_user_** management"},
@@ -38,7 +39,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     # Startup tasks before the FastAPI app starts
     await init_db()
     # await seed_db()
-    configure_logging(get_settings().config.log_level)
+    configure_logging(settings.config.log_level)
 
     # Yield control to the FastAPI app
     yield
@@ -47,7 +48,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
 
 
 app = FastAPI(
-    title=get_settings().config.app_title,
+    title=settings.config.app_title,
     description="A practice Rent-A-Room application using FastAPI",
     version="0.1.0",
     contact={"name": "App Support", "email": "support@example.com"},
