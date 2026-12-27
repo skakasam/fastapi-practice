@@ -2,7 +2,10 @@
 
 from typing import Any
 
-from fastapi import status
+from fastapi import Request, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.utilities import curr_dttm_str
 
@@ -172,3 +175,82 @@ def create_std_error_response(
     response["error"]["timestamp"] = curr_dttm_str()
 
     return response
+
+
+async def app_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Handle all application-specific exceptions"""
+    if not isinstance(exc, AppException):
+        raise exc
+
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=create_app_error_response(exc),
+    )
+
+
+async def validation_error_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Handle all fastapi-specific request validation errors"""
+    if not isinstance(exc, RequestValidationError):
+        raise exc
+
+    details = []
+    for error in exc.errors():
+        details.append(
+            {
+                "type": error["type"],
+                "field": ".".join(str(loc) for loc in error["loc"]),
+                "message": error["msg"],
+            }
+        )
+
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content=create_std_error_response(
+            error_code="VALIDATION_ERROR",
+            message="Request validation failed",
+            details=details,
+        ),
+    )
+
+
+async def http_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Handle all starlette-specific HTTP exceptions"""
+    if not isinstance(exc, StarletteHTTPException):
+        raise exc
+
+    error_code_map = {
+        status.HTTP_400_BAD_REQUEST: "BAD_REQUEST",
+        status.HTTP_401_UNAUTHORIZED: "UNAUTHORIZED",
+        status.HTTP_403_FORBIDDEN: "FORBIDDEN",
+        status.HTTP_404_NOT_FOUND: "NOT_FOUND",
+        status.HTTP_405_METHOD_NOT_ALLOWED: "METHOD_NOT_ALLOWED",
+        status.HTTP_408_REQUEST_TIMEOUT: "REQUEST_TIMEOUT",
+        status.HTTP_409_CONFLICT: "CONFLICT_ERROR",
+        status.HTTP_429_TOO_MANY_REQUESTS: "TOO_MANY_REQUESTS",
+        status.HTTP_500_INTERNAL_SERVER_ERROR: "INTERNAL_SERVER_ERROR",
+        status.HTTP_502_BAD_GATEWAY: "BAD_GATEWAY",
+        status.HTTP_503_SERVICE_UNAVAILABLE: "SERVICE_UNAVAILABLE",
+        status.HTTP_504_GATEWAY_TIMEOUT: "GATEWAY_TIMEOUT",
+    }
+
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=create_std_error_response(
+            error_code=error_code_map.get(exc.status_code, "HTTP_ERROR"),
+            message=str(exc.detail),
+            details=None,
+        ),
+    )
+
+
+async def generic_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Handle all other unhandled exceptions"""
+
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content=create_std_error_response(
+            error_code="INTERNAL_SERVER_ERROR",
+            message="An unexpected error occurred. Please try again later.",
+            details={"exception": str(exc)},
+        ),
+    )
